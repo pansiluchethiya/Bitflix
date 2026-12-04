@@ -98,18 +98,19 @@
 						<div class="flex items-center gap-3 py-2.5">
 							<div class="flex w-[128px] shrink-0 items-center gap-2">
 								<div
-									class="grid size-8 shrink-0 place-items-center overflow-hidden rounded-[7px] bg-raised text-[10px] font-semibold text-secondary ring-1 ring-hairline"
+									class="relative grid size-8 shrink-0 place-items-center overflow-hidden rounded-[7px] bg-raised text-[10px] font-semibold text-secondary ring-1 ring-hairline"
 								>
+									<span>{channel.name.slice(0, 2).toUpperCase()}</span>
 									{#if channel.logoUrl}
 										<img
 											src={channel.logoUrl}
 											alt=""
 											loading="lazy"
 											decoding="async"
-											class="size-full object-contain p-0.5"
+											referrerpolicy="no-referrer"
+											class="absolute inset-0 size-full object-contain p-0.5"
+											onerror={(event) => event.currentTarget.remove()}
 										/>
-									{:else}
-										{channel.name.slice(0, 2).toUpperCase()}
 									{/if}
 								</div>
 								<span class="truncate text-[12.5px] font-medium">{channel.name}</span>

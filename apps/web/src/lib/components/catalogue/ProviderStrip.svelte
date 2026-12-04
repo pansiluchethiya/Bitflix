@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { ArrowRight, ChevronRight } from '@lucide/svelte';
 	import type { Provider } from '@bitflix/shared';
 	import { logoSrc } from '#lib/services/logo';
+	import SectionHeader from './SectionHeader.svelte';
 
 	let { providers }: { providers: Provider[] } = $props();
 
@@ -20,76 +20,118 @@
 </script>
 
 <section>
-	<div class="mb-3 flex items-baseline justify-between gap-3 px-[var(--page-gutter)]">
-		<h2 class="text-[17px] font-semibold tracking-[-0.01em] text-primary">
-			Watch your favourite shows from
-		</h2>
-		<div class="flex items-center gap-2">
-			<a
-				href="/providers"
-				class="text-[12.5px] font-medium text-muted transition-colors hover:text-primary"
-			>
-				View all
-			</a>
-			<button
-				type="button"
-				class="grid size-7 place-items-center rounded-full border border-hairline text-secondary
-					transition-colors hover:border-strong hover:text-primary"
-				aria-label="More streaming services"
-				onclick={scrollNext}
-			>
-				<ChevronRight size={15} />
-			</button>
-		</div>
-	</div>
+	<SectionHeader
+		eyebrow="Streaming"
+		title="Browse by Service"
+		subtitle="Jump straight into a streaming catalogue."
+		href="/providers"
+	/>
 
 	<div
 		bind:this={scroller}
-		class="flex gap-2.5 overflow-x-auto px-[var(--page-gutter)] pb-1
+		class="flex gap-3 overflow-x-auto px-[var(--page-gutter)] pb-2 lg:px-10
 			[scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
 	>
 		<!-- Marvel collection sits with the services people look for first. -->
-		<a
-			href="/discover?media=movie&theme=marvel"
-			class="group flex h-[92px] w-[132px] shrink-0 items-center justify-center rounded-[var(--radius-md)]
-				bg-transparent p-3 ring-1 ring-transparent transition-all duration-200 ease-[var(--ease-out)]
-				hover:-translate-y-0.5 hover:bg-[color-mix(in_oklch,var(--text-primary)_6%,transparent)] hover:ring-hairline"
-			aria-label="Marvel"
-		>
-			<span class="text-[15px] font-black uppercase tracking-[-0.02em] text-primary/80">Marvel</span>
-		</a>
+		<article class="service-card group">
+			<a href="/discover?media=movie&theme=marvel" class="relative grid flex-1 place-items-center">
+				<span class="text-[22px] font-black uppercase tracking-[-0.04em] text-primary/80">Marvel</span>
+			</a>
+			<div class="relative flex items-center gap-1.5">
+				<a href="/discover?media=movie&theme=marvel" class="service-chip">Movies</a>
+				<a href="/discover?media=tv&theme=marvel" class="service-chip">TV Shows</a>
+			</div>
+		</article>
 
 		{#each ordered as provider (provider.id)}
-			<a
-				href="/provider/{provider.id}"
-				class="group flex h-[92px] w-[132px] shrink-0 items-center justify-center rounded-[var(--radius-md)]
-					bg-transparent p-3 ring-1 ring-transparent transition-all duration-200 ease-[var(--ease-out)]
-					hover:-translate-y-0.5 hover:bg-[color-mix(in_oklch,var(--text-primary)_6%,transparent)] hover:ring-hairline"
-				aria-label={provider.name}
-			>
-				{#if provider.logoUrl}
-					<img
-						src={logoSrc(provider.logoUrl) ?? undefined}
-						alt=""
-						loading="lazy"
-						decoding="async"
-						class="provider-logo max-h-10 max-w-[104px] object-contain"
-					/>
-				{:else}
-					<span class="text-[12px] font-semibold text-primary">{provider.name}</span>
-				{/if}
-			</a>
+			<article class="service-card group">
+				<a
+					href="/provider/{provider.id}"
+					class="relative grid flex-1 place-items-center px-2"
+					aria-label={provider.name}
+				>
+					{#if provider.logoUrl}
+						<img
+							src={logoSrc(provider.logoUrl) ?? undefined}
+							alt=""
+							loading="lazy"
+							decoding="async"
+							class="provider-logo max-h-10 max-w-[148px] object-contain"
+						/>
+					{:else}
+						<span class="text-[15px] font-semibold text-primary">{provider.name}</span>
+					{/if}
+				</a>
+				<div class="relative flex items-center gap-1.5">
+					<a href="/provider/{provider.id}?media=movie" class="service-chip">Movies</a>
+					<a href="/provider/{provider.id}?media=tv" class="service-chip">TV Shows</a>
+				</div>
+			</article>
 		{/each}
 
-		<!-- End-of-scroll shortcut to the full service list. -->
-		<a
-			href="/providers"
-			class="flex h-[92px] w-[132px] shrink-0 flex-col items-center justify-center gap-1.5
-				rounded-[var(--radius-md)] border border-dashed border-strong text-muted
-				transition-colors duration-200 hover:border-accent hover:text-accent"
+		<button
+			type="button"
+			class="grid h-[170px] w-[92px] shrink-0 place-items-center rounded-[14px] border border-dashed
+				border-strong text-muted transition-colors hover:border-accent hover:text-accent"
+			aria-label="More streaming services"
+			onclick={scrollNext}
 		>
-			<ArrowRight size={18} />
-			<span class="text-[11.5px] font-medium">All services</span>
-		</a>
+			<span class="rotate-90 text-[11px] font-medium sm:rotate-0">More</span>
+		</button>
 	</div>
 </section>
+
+<style>
+	.service-card {
+		position: relative;
+		display: flex;
+		height: 170px;
+		width: 286px;
+		flex-direction: column;
+		justify-content: space-between;
+		overflow: hidden;
+		border-radius: 14px;
+		background: var(--surface-raised);
+		padding: 14px;
+		flex-shrink: 0;
+		box-shadow: inset 0 0 0 1px var(--border-hairline);
+		transition:
+			box-shadow 200ms var(--ease-out),
+			transform 200ms var(--ease-out);
+	}
+
+	.service-card::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: radial-gradient(
+			120% 130% at 50% -10%,
+			color-mix(in oklch, var(--text-primary) 8%, transparent),
+			transparent 66%
+		);
+		pointer-events: none;
+	}
+
+	.service-card:hover {
+		box-shadow: inset 0 0 0 1px var(--border-strong);
+		transform: translateY(-2px);
+	}
+
+	.service-chip {
+		border-radius: 9999px;
+		border: 1px solid var(--border-hairline);
+		background: color-mix(in oklch, var(--surface-canvas) 50%, transparent);
+		padding: 5px 11px;
+		font-size: 11px;
+		font-weight: 500;
+		color: var(--text-secondary);
+		transition:
+			color 200ms var(--ease-out),
+			border-color 200ms var(--ease-out);
+	}
+
+	.service-chip:hover {
+		border-color: var(--border-strong);
+		color: var(--text-primary);
+	}
+</style>

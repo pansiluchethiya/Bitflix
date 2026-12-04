@@ -1,22 +1,34 @@
 <script lang="ts">
-	import { Play, Plus, Check, Info, ChevronLeft, ChevronRight } from '@lucide/svelte';
+	import {
+		Play,
+		Pause,
+		Info,
+		Star,
+		Heart,
+		Check,
+		ChevronLeft,
+		ChevronRight
+	} from '@lucide/svelte';
 	import type { TitleDetail } from '@bitflix/shared';
 	import { artworkDataUri } from '#lib/design/artwork';
-	import Button from '#lib/components/ui/Button.svelte';
 
-	/** Hold, then dissolve. Interview Q20/Q33: 7s hold + 5s transition. */
+	/** Hold, then dissolve. 7s hold + 5s transition. */
 	const HOLD_MS = 7000;
 	const TRANSITION_MS = 5000;
+	const CYCLE_MS = HOLD_MS + TRANSITION_MS;
 
 	let { slides }: { slides: TitleDetail[] } = $props();
 
 	let index = $state(0);
-	let paused = $state(false);
+	let hovered = $state(false);
+	let userPaused = $state(false);
 	let timer: ReturnType<typeof setInterval> | null = null;
 	let inList = $state(false);
 	let loaded = $state<Record<string, boolean>>({});
 
 	const current = $derived(slides[index]);
+	const paused = $derived(hovered || userPaused);
+	const score = $derived(current?.score == null ? null : current.score.toFixed(1));
 
 	function start() {
 		stop();
@@ -24,7 +36,7 @@
 		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 		timer = setInterval(() => {
 			if (!paused) index = (index + 1) % slides.length;
-		}, HOLD_MS + TRANSITION_MS);
+		}, CYCLE_MS);
 	}
 
 	function stop() {
@@ -32,7 +44,13 @@
 		timer = null;
 	}
 
+	function goTo(next: number) {
+		index = (next + slides.length) % slides.length;
+		start();
+	}
+
 	$effect(() => {
+		slides.length;
 		start();
 		return stop;
 	});
@@ -40,11 +58,12 @@
 
 {#if current}
 	<section
-		class="relative isolate h-[clamp(380px,62vh,620px)] w-full overflow-hidden"
-		onmouseenter={() => (paused = true)}
-		onmouseleave={() => (paused = false)}
-		onfocusin={() => (paused = true)}
-		onfocusout={() => (paused = false)}
+		class="relative isolate h-[80svh] min-h-[460px] w-full overflow-hidden bg-canvas
+			sm:h-[82vh] lg:h-[84vh] lg:max-h-[1000px]"
+		onmouseenter={() => (hovered = true)}
+		onmouseleave={() => (hovered = false)}
+		onfocusin={() => (hovered = true)}
+		onfocusout={() => (hovered = false)}
 		aria-roledescription="carousel"
 		aria-label="Featured titles"
 	>
@@ -57,12 +76,12 @@
 				aria-hidden={i !== index}
 			>
 				<div
-					class="absolute inset-0 scale-[1.03] bg-cover bg-center"
+					class="absolute inset-0 scale-[1.04] bg-cover bg-center"
 					style:background-image={artworkDataUri({ seed: `${slide.id}:backdrop`, ratio: 'backdrop', label: slide.name })}
 				>
 					{#if slide.backdrop?.url}
 						<div
-							class="pointer-events-none absolute inset-0 shimmer transition-opacity duration-500
+							class="shimmer pointer-events-none absolute inset-0 transition-opacity duration-500
 								{loaded[slide.id] ? 'opacity-0' : 'opacity-100'}"
 						></div>
 						<img
@@ -80,113 +99,198 @@
 			</div>
 		{/each}
 
-		<!-- Theme-aware scrim: heavy and cinematic on dark, a soft canvas veil on
-		     light so the artwork still reads through. -->
+		<!-- Theme-aware scrims: cinematic on dark, a soft canvas veil on light. -->
 		<div
 			class="pointer-events-none absolute inset-0
-				bg-[linear-gradient(to_top,var(--hero-scrim-bottom)_2%,var(--hero-scrim-mid)_38%,transparent_76%)]"
+				bg-[linear-gradient(to_top,var(--hero-scrim-bottom)_4%,var(--hero-scrim-mid)_42%,transparent_82%)]"
 		></div>
 		<div
 			class="pointer-events-none absolute inset-0
-				bg-[linear-gradient(to_right,var(--hero-scrim-left)_0%,transparent_72%)]"
+				bg-[linear-gradient(to_right,var(--hero-scrim-left)_0%,transparent_74%)]"
 		></div>
 
 		<div
-			class="relative flex h-full flex-col justify-end gap-4 px-[var(--page-gutter)] pb-10 sm:pb-14 lg:max-w-[62%] lg:pl-10"
+			class="relative flex h-full flex-col justify-end px-[var(--page-gutter)] pb-[82px] lg:px-10"
 		>
-			<div class="flex items-center gap-2 text-[11px] uppercase tracking-[0.14em] text-[color:var(--hero-text-muted)]">
-				<span class="rounded-sm bg-accent/20 px-1.5 py-0.5 font-semibold text-accent">
-					{current.type === 'movie' ? 'Film' : current.type}
-				</span>
-				{#if current.seasonCount}
-					<span>{current.seasonCount} season{current.seasonCount > 1 ? 's' : ''}</span>
-				{/if}
-				{#if current.year}<span class="tabular">{current.year}</span>{/if}
-				{#if current.ageRating}<span>{current.ageRating}</span>{/if}
-				{#if current.runtimeMinutes}
-					<span class="tabular">{Math.floor(current.runtimeMinutes / 60)}h {current.runtimeMinutes % 60}m</span>
-				{/if}
-			</div>
-
-			<h1
-				class="max-w-[16ch] text-[clamp(2.2rem,6vw,4.2rem)] font-[650] leading-[0.95]
-					tracking-[-0.03em] text-[color:var(--hero-text)] [text-wrap:balance]"
-			>
-				{current.name}
-			</h1>
-
-			{#if current.tagline}
-				<p class="max-w-[46ch] text-[15px] italic text-[color:var(--hero-text-muted)]">{current.tagline}</p>
-			{/if}
-
-			<p class="line-clamp-3 max-w-[52ch] text-[14px] leading-relaxed text-[color:var(--hero-text-muted)]">
-				{current.synopsis}
-			</p>
-
-			<div class="mt-1 flex flex-wrap items-center gap-2.5">
-				<Button size="lg" href="/watch/{current.id}">
-					<Play size={17} fill="currentColor" strokeWidth={0} />
-					Play
-				</Button>
-				<Button
-					size="lg"
-					variant="secondary"
-					class="bg-[var(--hero-chip)] text-[color:var(--hero-text)] hover:bg-[color-mix(in_oklch,var(--hero-text)_14%,transparent)]"
-					onclick={() => (inList = !inList)}
+			<div class="max-w-[620px]">
+				<div
+					class="mb-3.5 flex items-center gap-2.5 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-[color:var(--hero-text)]"
 				>
-					{#if inList}<Check size={16} />{:else}<Plus size={16} />{/if}
-					{inList ? 'In My List' : 'My List'}
-				</Button>
-				<Button
-					size="lg"
-					variant="ghost"
-					class="text-[color:var(--hero-text-muted)] hover:bg-[var(--hero-chip)] hover:text-[color:var(--hero-text)]"
-					href="/title/{current.slug}"
+					<span class="h-px w-7 bg-accent"></span>
+					<span>{current.type === 'movie' ? 'Movie' : 'TV Series'}</span>
+				</div>
+
+				<h1
+					class="max-w-[18ch] text-[clamp(2.3rem,6.2vw,4.8rem)] font-bold leading-[0.94]
+						tracking-[-0.045em] text-[color:var(--hero-text)] [text-wrap:balance]"
 				>
-					<Info size={16} />
-					More info
-				</Button>
+					{current.name}
+				</h1>
+
+				<div class="mt-4 flex items-center gap-3 text-[13px] text-[color:var(--hero-text-muted)]">
+					{#if score}
+						<span class="flex items-center gap-1 font-semibold text-[color:var(--hero-text)]">
+							<Star size={12} fill="currentColor" strokeWidth={0} class="text-[#f5c518]" />
+							{score}
+						</span>
+					{/if}
+					{#if current.year}<span class="tabular">{current.year}</span>{/if}
+					{#if current.ageRating}<span>{current.ageRating}</span>{/if}
+				</div>
+
+				<p
+					class="mt-3 line-clamp-3 max-w-[54ch] text-[13.5px] leading-relaxed text-[color:var(--hero-text-muted)]"
+				>
+					{current.synopsis}
+				</p>
+
+				<div class="mt-5 flex flex-wrap items-center gap-2.5">
+					<a
+						href="/watch/{current.id}"
+						class="inline-flex h-11 items-center gap-2 rounded-full bg-[color:var(--hero-text)] px-6
+							text-[13.5px] font-semibold text-[color:var(--surface-canvas)]
+							transition-opacity duration-200 hover:opacity-85 active:scale-[0.99]"
+					>
+						<Play size={15} fill="currentColor" strokeWidth={0} />
+						Play
+					</a>
+
+					<a
+						href="/title/{current.slug}"
+						class="inline-flex h-11 items-center gap-2 rounded-full border
+							border-[color-mix(in_oklch,var(--hero-text)_22%,transparent)] bg-[var(--hero-chip)]
+							px-5 text-[13.5px] font-medium text-[color:var(--hero-text)] backdrop-blur-md
+							transition-colors duration-200
+							hover:bg-[color-mix(in_oklch,var(--hero-text)_18%,transparent)]"
+					>
+						<Info size={15} />
+						Details
+					</a>
+
+					<button
+						type="button"
+						class="grid size-11 place-items-center rounded-full border
+							border-[color-mix(in_oklch,var(--hero-text)_22%,transparent)] bg-[var(--hero-chip)]
+							text-[color:var(--hero-text)] backdrop-blur-md transition-colors duration-200
+							hover:bg-[color-mix(in_oklch,var(--hero-text)_18%,transparent)] active:scale-95"
+						aria-label={inList ? 'Remove {current.name} from My List' : 'Add {current.name} to My List'}
+						aria-pressed={inList}
+						onclick={() => (inList = !inList)}
+					>
+						{#if inList}
+							<Check size={17} />
+						{:else}
+							<Heart size={17} />
+						{/if}
+					</button>
+				</div>
+
+				<p class="mt-4 text-[11px] font-medium tracking-[0.02em] text-[color:var(--hero-text-muted)]">
+					Cinema, engineered.
+				</p>
 			</div>
 		</div>
 
 		{#if slides.length > 1}
-			<button
-				type="button"
-				class="absolute left-3 top-1/2 z-20 hidden size-10 -translate-y-1/2 place-items-center rounded-full
-					bg-[color-mix(in_oklch,var(--hero-text)_16%,transparent)] text-[color:var(--hero-text)]
-					backdrop-blur-md transition hover:bg-[color-mix(in_oklch,var(--hero-text)_26%,transparent)]
-					active:scale-95 md:grid"
-				aria-label="Previous featured title"
-				onclick={() => (index = (index - 1 + slides.length) % slides.length)}
+			<div
+				class="absolute inset-x-0 bottom-5 z-20 flex items-center gap-2.5 px-[var(--page-gutter)] lg:px-10"
 			>
-				<ChevronLeft size={20} />
-			</button>
-			<button
-				type="button"
-				class="absolute right-3 top-1/2 z-20 hidden size-10 -translate-y-1/2 place-items-center rounded-full
-					bg-[color-mix(in_oklch,var(--hero-text)_16%,transparent)] text-[color:var(--hero-text)]
-					backdrop-blur-md transition hover:bg-[color-mix(in_oklch,var(--hero-text)_26%,transparent)]
-					active:scale-95 md:grid"
-				aria-label="Next featured title"
-				onclick={() => (index = (index + 1) % slides.length)}
-			>
-				<ChevronRight size={20} />
-			</button>
-		{/if}
+				<div class="flex min-w-0 flex-1 items-center gap-1.5">
+					{#each slides as slide, i (slide.id)}
+						<button
+							type="button"
+							class="group relative h-[3px] flex-1 overflow-hidden rounded-full
+								bg-[color-mix(in_oklch,var(--hero-text)_24%,transparent)]"
+							aria-label="Show {slide.name}"
+							aria-current={i === index}
+							onclick={() => goTo(i)}
+						>
+							{#if i < index}
+								<span
+									class="absolute inset-0 rounded-full
+										bg-[color-mix(in_oklch,var(--hero-text)_82%,transparent)]"
+								></span>
+							{:else if i === index}
+								{#key index}
+									<span
+										class="hero-fill absolute inset-0 origin-left rounded-full
+											bg-[color-mix(in_oklch,var(--hero-text)_92%,transparent)]"
+										style:animation-duration="{CYCLE_MS}ms"
+										style:animation-play-state={paused ? 'paused' : 'running'}
+									></span>
+								{/key}
+							{/if}
+						</button>
+					{/each}
+				</div>
 
-		{#if slides.length > 1}
-			<div class="absolute bottom-4 right-5 flex items-center gap-1.5">
-				{#each slides as slide, i (slide.id)}
+				<div class="ml-1 flex shrink-0 items-center gap-1.5">
 					<button
 						type="button"
-						class="h-1.5 rounded-pill transition-all duration-200
-							{ i === index ? 'w-6 bg-accent' : 'w-1.5 bg-white/30 hover:bg-white/50' }"
-						aria-label="Show {slide.name}"
-						aria-current={i === index}
-						onclick={() => (index = i)}
-					></button>
-				{/each}
+						class="grid size-9 place-items-center rounded-full border
+							border-[color-mix(in_oklch,var(--hero-text)_20%,transparent)]
+							bg-[color-mix(in_oklch,var(--hero-text)_10%,transparent)]
+							text-[color:var(--hero-text)] backdrop-blur-md transition
+							hover:bg-[color-mix(in_oklch,var(--hero-text)_20%,transparent)] active:scale-95"
+						aria-label={userPaused ? 'Resume featured titles' : 'Pause featured titles'}
+						onclick={() => (userPaused = !userPaused)}
+					>
+						{#if userPaused}
+							<Play size={13} fill="currentColor" strokeWidth={0} />
+						{:else}
+							<Pause size={13} fill="currentColor" strokeWidth={0} />
+						{/if}
+					</button>
+					<button
+						type="button"
+						class="grid size-9 place-items-center rounded-full border
+							border-[color-mix(in_oklch,var(--hero-text)_20%,transparent)]
+							bg-[color-mix(in_oklch,var(--hero-text)_10%,transparent)]
+							text-[color:var(--hero-text)] backdrop-blur-md transition
+							hover:bg-[color-mix(in_oklch,var(--hero-text)_20%,transparent)] active:scale-95"
+						aria-label="Previous featured title"
+						onclick={() => goTo(index - 1)}
+					>
+						<ChevronLeft size={17} />
+					</button>
+					<button
+						type="button"
+						class="grid size-9 place-items-center rounded-full border
+							border-[color-mix(in_oklch,var(--hero-text)_20%,transparent)]
+							bg-[color-mix(in_oklch,var(--hero-text)_10%,transparent)]
+							text-[color:var(--hero-text)] backdrop-blur-md transition
+							hover:bg-[color-mix(in_oklch,var(--hero-text)_20%,transparent)] active:scale-95"
+						aria-label="Next featured title"
+						onclick={() => goTo(index + 1)}
+					>
+						<ChevronRight size={17} />
+					</button>
+				</div>
 			</div>
 		{/if}
 	</section>
 {/if}
+
+<style>
+	.hero-fill {
+		animation-name: hero-progress;
+		animation-timing-function: linear;
+		animation-fill-mode: forwards;
+	}
+
+	@keyframes hero-progress {
+		from {
+			transform: scaleX(0);
+		}
+		to {
+			transform: scaleX(1);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.hero-fill {
+			animation: none;
+			transform: scaleX(1);
+		}
+	}
+</style>

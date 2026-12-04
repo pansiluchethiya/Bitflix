@@ -203,6 +203,31 @@ export const registerLiveRoutes = (app: Hono) => {
 			}
 		}
 
+		const language = (c.req.query('language') ?? '').trim();
+		if (language) params.with_original_language = language;
+
+		const sort = c.req.query('sort');
+		if (sort === 'rating') params.sort_by = 'vote_average.desc';
+		else if (sort === 'newest') {
+			params.sort_by = media === 'tv' ? 'first_air_date.desc' : 'primary_release_date.desc';
+		} else if (sort === 'oldest') {
+			params.sort_by = media === 'tv' ? 'first_air_date.asc' : 'primary_release_date.asc';
+		}
+
+		const voteGte = c.req.query('vote_gte');
+		if (voteGte && /^\\d+(\\.\\d+)?$/.test(voteGte)) params['vote_average.gte'] = voteGte;
+
+		const fromYear = c.req.query('from_year');
+		if (fromYear && /^\\d{4}$/.test(fromYear)) {
+			const key = media === 'tv' ? 'first_air_date.gte' : 'primary_release_date.gte';
+			params[key] = `${fromYear}-01-01`;
+		}
+		const toYear = c.req.query('to_year');
+		if (toYear && /^\\d{4}$/.test(toYear)) {
+			const key = media === 'tv' ? 'first_air_date.lte' : 'primary_release_date.lte';
+			params[key] = `${toYear}-12-31`;
+		}
+
 		try {
 			const data = await tmdb<{ results: TmdbList[]; total_pages: number }>(
 				`/discover/${media}`,

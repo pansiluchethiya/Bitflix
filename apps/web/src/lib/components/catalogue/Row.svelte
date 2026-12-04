@@ -1,18 +1,25 @@
 <script lang="ts">
 	import { ChevronLeft, ChevronRight } from '@lucide/svelte';
 	import type { TitleSummary } from '@bitflix/shared';
+	import SectionHeader from './SectionHeader.svelte';
 	import TitleCard from './TitleCard.svelte';
 
 	let {
 		title,
 		items,
 		href = null,
-		ratio = 'poster'
+		ratio = 'poster',
+		eyebrow = null,
+		subtitle = null,
+		ranked = false
 	}: {
 		title: string;
 		items: TitleSummary[];
 		href?: string | null;
 		ratio?: 'poster' | 'backdrop';
+		eyebrow?: string | null;
+		subtitle?: string | null;
+		ranked?: boolean;
 	} = $props();
 
 	let scroller = $state<HTMLDivElement | null>(null);
@@ -32,33 +39,17 @@
 </script>
 
 <section class="relative">
-	<div class="mb-3 flex items-baseline gap-3 px-[var(--page-gutter)]">
-		<h2 class="text-[17px] font-semibold tracking-[-0.01em] text-primary">{title}</h2>
-		{#if href}
-			<a
-				href={href}
-				class="text-[12px] text-muted transition-colors hover:text-accent focus-visible:text-accent"
-			>
-				See all
-			</a>
-		{/if}
-	</div>
+	<SectionHeader {eyebrow} {title} {subtitle} {href} />
 
 	<div class="group/row relative">
 		<!-- Edge fades instead of hard clipping -->
-		<div
-			class="pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-gradient-to-r from-canvas to-transparent
-				opacity-0 transition-opacity duration-200 group-hover/row:opacity-100"
-			class:opacity-0={atStart}
-		></div>
-		<div
-			class="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-canvas to-transparent"
-		></div>
-
 		{#if !atStart}
+			<div
+				class="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-gradient-to-r from-canvas to-transparent"
+			></div>
 			<button
 				type="button"
-				class="absolute left-1 top-1/2 z-20 hidden size-9 -translate-y-1/2 place-items-center rounded-full
+				class="absolute left-2 top-1/2 z-20 hidden size-9 -translate-y-1/2 place-items-center rounded-full
 					bg-black/70 text-white backdrop-blur-md ring-1 ring-white/15 transition
 					hover:bg-black/85 active:scale-95 md:grid"
 				aria-label="Scroll {title} left"
@@ -69,9 +60,12 @@
 		{/if}
 
 		{#if !atEnd}
+			<div
+				class="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-canvas to-transparent"
+			></div>
 			<button
 				type="button"
-				class="absolute right-1 top-1/2 z-20 hidden size-9 -translate-y-1/2 place-items-center rounded-full
+				class="absolute right-2 top-1/2 z-20 hidden size-9 -translate-y-1/2 place-items-center rounded-full
 					bg-black/70 text-white backdrop-blur-md ring-1 ring-white/15 transition
 					hover:bg-black/85 active:scale-95 md:grid"
 				aria-label="Scroll {title} right"
@@ -84,13 +78,13 @@
 		<div
 			bind:this={scroller}
 			onscroll={updateEdges}
-			class="flex gap-3 overflow-x-auto scroll-smooth px-[var(--page-gutter)] pb-1
-				[scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+			class="flex gap-3.5 overflow-x-auto scroll-smooth px-[var(--page-gutter)] pb-2
+				lg:px-10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
 			style:scroll-snap-type="x proximity"
 		>
-			{#each items as item (item.id)}
+			{#each items as item, i (item.id)}
 				<div style:scroll-snap-align="start">
-					<TitleCard title={item} {ratio} />
+					<TitleCard title={item} {ratio} rank={ranked ? i + 1 : null} showMeta={!ranked} />
 				</div>
 			{/each}
 		</div>

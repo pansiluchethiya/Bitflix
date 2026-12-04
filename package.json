@@ -1,0 +1,20 @@
+{
+  "name": "bitflix",
+  "version": "3.0.0-alpha.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.27.0",
+  "engines": {
+    "node": ">=24.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm -F @bitflix/web -F @bitflix/api --parallel dev",
+    "dev:web": "pnpm -F @bitflix/web dev",
+    "dev:api": "pnpm -F @bitflix/api dev",
+    "build": "pnpm -F @bitflix/web build",
+    "check": "pnpm -F @bitflix/web check",
+    "test": "pnpm -r --if-present test",
+    "seed": "pnpm -F @bitflix/api seed"
+  }
+}

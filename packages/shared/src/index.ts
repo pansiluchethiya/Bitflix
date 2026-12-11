@@ -284,13 +284,21 @@ export const PlaybackSessionSchema = z.object({
 	titleId: z.string(),
 	episodeId: z.string().nullable().default(null),
 	/** HLS manifest URL. Resolved by a provider the server owns. */
-	manifestUrl: z.string(),
+	manifestUrl: z.string().nullable(),
+	/** Fallback embed player when no direct stream is available. */
+	fallbackEmbedUrl: z.string().nullable().default(null),
 	/** Seconds to resume from. */
 	startPosition: z.number().nonnegative().default(0),
 	duration: z.number().nonnegative().nullable().default(null),
 	qualities: z.array(z.string()).default([]),
 	audioTracks: z.array(z.object({ id: z.string(), label: z.string() })).default([]),
 	textTracks: z.array(z.object({ id: z.string(), label: z.string(), lang: z.string() })).default([]),
+	/** Side-loaded subtitle files from the provider (separate from HLS tracks). */
+	subtitles: z
+		.array(z.object({ url: z.string(), label: z.string(), lang: z.string() }))
+		.default([]),
+	/** Which upstream provider produced the stream, for diagnostics. */
+	provider: z.string().nullable().default(null),
 	expiresAt: IsoDateSchema
 });
 export type PlaybackSession = z.infer<typeof PlaybackSessionSchema>;

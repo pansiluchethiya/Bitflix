@@ -16,6 +16,7 @@ import { buildHomeFeed } from './services/home.ts';
 import { registerIptvRoutes } from './routes/iptv.ts';
 import { registerPlaybackRoutes } from './routes/playback.ts';
 import { registerLiveRoutes } from './routes/discover.ts';
+import { registerScraperRoutes } from './routes/scraper.ts';
 
 const app = new Hono();
 
@@ -136,6 +137,7 @@ app.get('/api/v1/home', (c) => c.json(buildHomeFeed()));
 registerIptvRoutes(app);
 registerPlaybackRoutes(app);
 registerLiveRoutes(app);
+registerScraperRoutes(app);
 
 app.notFound((c) =>
 	c.json({ error: { code: 'NOT_FOUND', message: 'Route not found', retryable: false } }, 404)

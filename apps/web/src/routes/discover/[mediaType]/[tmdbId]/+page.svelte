@@ -2,16 +2,26 @@
 	import { Play, Plus, Check, Star, ArrowLeft } from '@lucide/svelte';
 	import { artworkDataUri } from '#lib/design/artwork';
 	import { logoSrc } from '#lib/services/logo';
+	import { warmPlayback } from '#lib/services/playback';
 
 	let { data } = $props();
 	const title = $derived(data.detail);
 
 	let inList = $state(false);
+	const tmdbId = $derived(title ? (title.id.split(':')[1] ?? title.id) : '');
+	const watchHref = $derived(
+		title ? `/watch/tmdb-${title.mediaType}-${tmdbId}` : '/'
+	);
 	const runtime = $derived(
 		title?.runtimeMinutes
 			? `${Math.floor(title.runtimeMinutes / 60)}h ${title.runtimeMinutes % 60}m`
 			: null
 	);
+
+	function warm() {
+		if (!title) return;
+		warmPlayback({ tmdbId, mediaType: title.mediaType, titleId: `tmdb-${title.mediaType}-${tmdbId}` });
+	}
 </script>
 
 <svelte:head>
@@ -101,13 +111,24 @@
 				<p class="mt-5 max-w-[62ch] text-[14px] leading-relaxed text-[color:var(--hero-text-muted)]">{title.overview}</p>
 
 				<div class="mt-7 flex flex-wrap items-center gap-2.5">
+					<a
+						href={watchHref}
+						onpointerenter={warm}
+						onfocus={warm}
+						onclick={warm}
+						class="inline-flex h-12 items-center justify-center gap-2 rounded-pill bg-accent px-6
+							text-[15px] font-medium text-on-accent transition-colors hover:bg-accent-hover"
+					>
+						<Play size={16} fill="currentColor" strokeWidth={0} />
+						Play
+					</a>
 					{#if title.trailerUrl}
 						<a
 							href={title.trailerUrl}
 							target="_blank"
 							rel="noreferrer"
-							class="inline-flex h-12 items-center justify-center gap-2 rounded-pill bg-accent px-6
-								text-[15px] font-medium text-on-accent transition-colors hover:bg-accent-hover"
+							class="inline-flex h-12 items-center justify-center gap-2 rounded-pill bg-[var(--hero-chip)] px-6
+								text-[15px] font-medium text-[color:var(--hero-text)] backdrop-blur-sm transition-colors hover:bg-[color-mix(in_oklch,var(--hero-text)_16%,transparent)]"
 						>
 							<Play size={16} fill="currentColor" strokeWidth={0} />
 							Watch trailer

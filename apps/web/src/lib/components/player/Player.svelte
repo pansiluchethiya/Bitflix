@@ -14,6 +14,7 @@
 		RotateCcw,
 		RotateCw,
 		Settings2,
+		Share2,
 		X
 	} from '@lucide/svelte';
 	import { PlayerEngine, emptySnapshot, type EngineError, type EngineSnapshot } from '#lib/player/engine';
@@ -26,7 +27,12 @@
 	import SettingsMenu from './SettingsMenu.svelte';
 	import VolumeControl from './VolumeControl.svelte';
 
-	type PlayerSource = { manifestUrl: string; startPosition?: number };
+	type PlayerSource = {
+		manifestUrl: string | null;
+		startPosition?: number;
+		fallbackEmbedUrl?: string | null;
+		subtitles?: Array<{ url: string; label: string; lang: string }>;
+	};
 
 	export type PlayerEpisode = {
 		id: string;
@@ -97,6 +103,7 @@
 	let unsubscribe: (() => void) | null = null;
 
 	let started = $state(false);
+	let embedUrl = $state<string | null>(null);
 	let starting = $state(false);
 	let fatal = $state<string | null>(null);
 	let snap = $state<EngineSnapshot>(emptySnapshot());
@@ -148,8 +155,16 @@
 	}
 
 	async function begin() {
-		if (!video || started || starting) return;
-		started = true;
+		if (!video || starting) return;
+
+		// A previous attempt may have loaded the stream but had autoplay
+		// blocked by the browser. Reuse it instead of resolving again.
+		if (engine?.source) {
+			started = true;
+			await engine.play();
+			return;
+		}
+
 		starting = true;
 
 		metrics.reset();
@@ -158,7 +173,8 @@
 
 		try {
 			const source = await loader();
-			if (!source.manifestUrl) throw new Error('This title has no playable source.');
+			if (source.fallbackEmbedUrl) { embedUrl = source.fallbackEmbedUrl; return; }
+			if (!source.manifestUrl) throw new Error('This title is not available yet.');
 			metrics.mark('play:session');
 			preconnect(source.manifestUrl);
 			metrics.mark('play:preconnect');
@@ -169,13 +185,44 @@
 
 			await engine.load(source.manifestUrl, { live, startPosition: source.startPosition ?? 0 });
 			metrics.mark('play:manifest');
+			attachSubtitles(source.subtitles);
+			started = true;
 			await engine.play();
+			// Autoplay with sound is commonly blocked; keep the start overlay
+			// so the next click is a real gesture that can begin playback.
+			if (video.paused) started = false;
 		} catch (err) {
+			started = false;
 			// The engine already published a structured error when it could;
 			// this path covers session and loader failures.
 			if (!snap.error) fatal = err instanceof Error ? err.message : 'Could not start playback.';
 		} finally {
 			starting = false;
+		}
+	}
+
+	/**
+	 * Provider subtitles arrive as standalone VTT files, not HLS renditions.
+	 * Attach them as native text tracks so they render over the video without
+	 * needing every provider to expose a subtitle playlist.
+	 */
+	function attachSubtitles(tracks?: Array<{ url: string; label: string; lang: string }>) {
+		const el = video;
+		if (!el || !tracks || tracks.length === 0) return;
+
+		for (const old of el.querySelectorAll('track[data-provider-subtitle]')) old.remove();
+
+		const defaultUrl = tracks.find((t) => /^en/i.test(t.lang))?.url ?? tracks[0]?.url ?? null;
+		for (const track of tracks) {
+			if (!track.url) continue;
+			const node = document.createElement('track');
+			node.kind = 'subtitles';
+			node.label = track.label || 'Subtitles';
+			node.srclang = track.lang || 'und';
+			node.src = track.url;
+			node.dataset.providerSubtitle = 'true';
+			if (track.url === defaultUrl) node.default = true;
+			el.appendChild(node);
 		}
 	}
 
@@ -253,6 +300,12 @@
 		} catch {
 			/* unsupported or blocked */
 		}
+	}
+
+	async function share() {
+		const url = typeof window !== 'undefined' ? window.location.href : '';
+		if (navigator.share) { try { await navigator.share({ title, url }); } catch {} }
+		else { try { await navigator.clipboard.writeText(url); alert('Link copied'); } catch {} }
 	}
 
 	function startAmbient() {
@@ -386,7 +439,9 @@
 
 	onMount(() => {
 		teardownTtff = video ? installTtff(video, { debug: import.meta.env.DEV }) : null;
-		if (autoplay) void begin();
+		// Playback starts from the overlay click. Starting it here would burn
+		// the user's first click (autoplay with sound is blocked, and the
+		// resolved stream would land while `starting` still guards re-entry).
 
 		const onFullscreenChange = () => (isFullscreen = Boolean(document.fullscreenElement));
 		const onPipChange = () => (isPip = Boolean(document.pictureInPictureElement));
@@ -464,6 +519,17 @@
 			<div class="absolute inset-0 bg-black/35"></div>
 			<div class="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent"></div>
 		</div>
+
+		{#if embedUrl}
+			<iframe
+				src={embedUrl}
+				title={title}
+				class="absolute inset-0 h-full w-full"
+				sandbox="allow-scripts allow-same-origin allow-presentation"
+				allow="encrypted-media; fullscreen"
+				allowfullscreen
+			></iframe>
+		{/if}
 
 		{#if !started}
 			<div class="absolute inset-0 grid place-items-center">
@@ -615,6 +681,9 @@
 			</span>
 
 			<div class="ml-auto flex items-center gap-0.5">
+			<IconButton label="Share" onclick={share}>
+				<Share2 size={17} />
+			</IconButton>
 				{#if seasons.length > 0 && onselectepisode}
 					<IconButton
 						label="Episodes"

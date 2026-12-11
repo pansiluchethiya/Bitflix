@@ -1,0 +1,15 @@
+services:
+  god-bot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: god-bot
+    restart: unless-stopped
+    env_file:
+      - .env
+    mem_limit: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

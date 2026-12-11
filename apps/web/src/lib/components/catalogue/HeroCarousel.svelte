@@ -58,8 +58,8 @@
 
 {#if current}
 	<section
-		class="relative isolate h-[80svh] min-h-[460px] w-full overflow-hidden bg-canvas
-			sm:h-[82vh] lg:h-[84vh] lg:max-h-[1000px]"
+		class="relative isolate h-[86svh] min-h-[520px] w-full overflow-hidden bg-canvas
+			sm:h-[87vh] md:h-[88vh] lg:h-[90vh] lg:max-h-[1080px]"
 		onmouseenter={() => (hovered = true)}
 		onmouseleave={() => (hovered = false)}
 		onfocusin={() => (hovered = true)}
@@ -110,7 +110,7 @@
 		></div>
 
 		<div
-			class="relative flex h-full flex-col justify-end px-[var(--page-gutter)] pb-[82px] lg:px-10"
+			class="relative flex h-full flex-col justify-end px-[var(--page-gutter)] pb-[150px] sm:pb-[164px] lg:px-10"
 		>
 			<div class="max-w-[620px]">
 				<div
@@ -121,7 +121,7 @@
 				</div>
 
 				<h1
-					class="max-w-[18ch] text-[clamp(2.3rem,6.2vw,4.8rem)] font-bold leading-[0.94]
+					class="max-w-[20ch] text-[clamp(2.4rem,6.6vw,5.2rem)] font-bold leading-[0.94]
 						tracking-[-0.045em] text-[color:var(--hero-text)] [text-wrap:balance]"
 				>
 					{current.name}
@@ -193,7 +193,7 @@
 
 		{#if slides.length > 1}
 			<div
-				class="absolute inset-x-0 bottom-5 z-20 flex items-center gap-2.5 px-[var(--page-gutter)] lg:px-10"
+				class="absolute inset-x-0 bottom-[78px] z-20 flex items-center gap-2.5 px-[var(--page-gutter)] sm:bottom-[92px] lg:px-10"
 			>
 				<div class="flex min-w-0 flex-1 items-center gap-1.5">
 					{#each slides as slide, i (slide.id)}
